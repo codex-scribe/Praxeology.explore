@@ -268,6 +268,21 @@
   white-space: nowrap;
 }
 
+/* On a phone, the left edge belongs to the content: tuck the chevron into the bottom corner. */
+@media (max-width: 600px) {
+  .prologue .prologue-back {
+    top: auto;
+    bottom: 0.9rem;
+    left: 0.4rem;
+    transform: none;
+  }
+
+  .prologue-back svg {
+    width: 1.1rem;
+    height: 2rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pro-fade {
     animation-duration: 0.01s !important;

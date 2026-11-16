@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
-import { scenes } from './scenes.ts'
+import { scenes, titleFinePrint } from './scenes.ts'
 import './prologue.css'
 
 /** How long a screen takes to fade out before the next one appears; matches prologue.css. */
@@ -98,6 +98,8 @@ export default function Prologue() {
   const screen = screenOf(step)
   const scene = typeof screen === 'number' ? scenes[screen] : undefined
   const Illustration = scene?.illustration
+  // The title screen offers its fine print once the definition is showing.
+  const finePrint = step === 1 ? titleFinePrint : scene?.finePrint
 
   return (
     <main className={`prologue${fading ? ' is-fading' : ''}`} onClick={onClick}>
@@ -158,7 +160,7 @@ export default function Prologue() {
         </button>
       )}
 
-      {scene?.finePrint ? (
+      {finePrint ? (
         // Screens with fine print offer it at the foot in place of the "click to continue" hint.
         <div
           className={`fine-print${fading ? ' is-fading' : ''}`}
@@ -168,7 +170,7 @@ export default function Prologue() {
           {finePrintOpen && (
             <div className="fine-print-panel" id="fine-print-panel">
               <ul>
-                {scene.finePrint.map((point) => (
+                {finePrint.map((point) => (
                   <li key={point}>{point}</li>
                 ))}
               </ul>

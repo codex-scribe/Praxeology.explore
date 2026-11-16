@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import OnlyIndividuals from './illustrations/OnlyIndividuals.tsx'
+import ScarceTime from './illustrations/ScarceTime.tsx'
 
 // The propositions the opening sequence walks through after "Man acts." Each scene is one
 // implication of the action axiom, shown with an illustration or, until one is built, a placeholder.
@@ -16,6 +17,12 @@ export interface Scene {
   finePrint?: string[]
 }
 
+/** Fine print for the title screen, offered once the definition of action has appeared. */
+export const titleFinePrint = [
+  'Not every movement is an action. A boulder rolling down a hill moves, but it has no purpose in view; it is simply pushed along by the forces acting on it.',
+  'Nor is everything a person’s body does. A heartbeat, or breathing while asleep, goes on without anyone deciding on it, so it is not action either.',
+]
+
 export const scenes: Scene[] = [
   {
     id: 'individuals',
@@ -27,8 +34,11 @@ export const scenes: Scene[] = [
     ],
   },
   {
-    id: 'one-at-a-time',
-    statement: 'An individual can perform only one action at a time.',
-    placeholder: 'An exploration of this proposition will go here.',
+    id: 'scarce-time',
+    statement: 'Time is scarce: to choose one end is to give up others.',
+    illustration: ScarceTime,
+    finePrint: [
+      'A person can walk while talking with a friend, or drive while listening to the radio. But once an ongoing activity like walking or driving is under way, it carries on by itself, out of habit. It is then no longer an action, any more than a heartbeat or unconscious breathing is.',
+    ],
   },
 ]
