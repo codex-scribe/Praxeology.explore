@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Link } from 'react-router'
 import { scenes } from './scenes.ts'
 import './prologue.css'
 
@@ -103,7 +102,8 @@ export default function Prologue() {
   return (
     <main className={`prologue${fading ? ' is-fading' : ''}`} onClick={onClick}>
       <p className="sr-only">
-        Click, or press the space bar, to continue. Press the left arrow key to go back.
+        Click, or press the space bar, to continue. Press the left arrow key, or use the Back
+        button, to go back.
       </p>
 
       <div
@@ -136,8 +136,6 @@ export default function Prologue() {
           <section className="scene end">
             <h2 className="pro-fade">More to follow.</h2>
             <p className="pro-fade scene-links">
-              <Link to="/outline">Read the working outline</Link>
-              <span aria-hidden> · </span>
               <button type="button" onClick={() => goTo(0)}>
                 Begin again
               </button>
@@ -146,10 +144,18 @@ export default function Prologue() {
         )}
       </div>
 
-      {step >= FIRST_SCENE && (
-        <nav className="prologue-nav" aria-label="Site">
-          <Link to="/outline">Outline</Link>
-        </nav>
+      {step > 0 && (
+        <button
+          type="button"
+          className="prologue-back"
+          aria-label="Back"
+          onClick={() => goTo(step - 1)}
+        >
+          {/* A plain right-angled chevron, drawn thin. */}
+          <svg viewBox="0 0 16 30" aria-hidden>
+            <polyline points="15,1 1,15 15,29" />
+          </svg>
+        </button>
       )}
 
       {scene?.finePrint ? (
