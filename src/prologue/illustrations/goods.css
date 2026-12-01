@@ -69,21 +69,20 @@
   gap: 1.25rem;
 }
 
-/* Scene: the orders of goods. */
+/* Scene: the orders of goods, drawn as one diagram with an arrow from each good to what it makes. */
 
 .orders {
-  --lane-h: 4.6rem;
-
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
   cursor: default;
   animation-delay: 0.9s;
 }
 
 .orders-choice {
-  margin: 0 0 1rem;
-  font-variant: small-caps;
+  margin: 0 0 0.75rem;
+  font-variant-caps: all-small-caps;
   letter-spacing: 0.12em;
-  font-size: 1rem;
+  font-size: 1.1rem;
+  line-height: 1.5;
   color: var(--ink-faint);
 }
 
@@ -104,114 +103,129 @@
 
 .orders-scroll {
   overflow-x: auto;
-  padding-bottom: 0.25rem;
 }
 
-.orders-columns {
-  display: flex;
-  align-items: stretch;
-  gap: 0.4rem;
-  min-width: 40rem;
+/* As large as the width allows, but short enough to leave room for the words around it. */
+.orders-diagram {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 25rem);
+  margin: 0 auto;
+  overflow: visible;
+  font-family: var(--serif);
 }
 
-.orders-arrow {
-  flex: none;
-  align-self: center;
-  width: 1.4rem;
+.orders-stubs path,
+.orders-arrows path {
   fill: none;
-  stroke: var(--ink-faint);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke 0.25s ease,
+    color 0.25s ease;
+}
+
+.orders-stub-stop {
+  stop-color: #c4c4c4;
+  transition: stop-color 0.25s ease;
+}
+
+.orders-stubs.is-lit .orders-stub-stop {
+  stop-color: #8a8a8a;
+}
+
+.orders-arrows path {
+  stroke: #d2d2d2;
+}
+
+.orders-arrows path.is-lit {
+  stroke: #8a8a8a;
+}
+
+.orders-column {
+  cursor: pointer;
+  outline: none;
+}
+
+.orders-hit {
+  fill: transparent;
+}
+
+.orders-title {
+  font-size: 14px;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  fill: var(--ink-faint);
+  transition: fill 0.3s ease;
+}
+
+.orders-column:hover .orders-title {
+  fill: var(--ink-soft);
+}
+
+.orders-column.is-active .orders-title {
+  fill: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 4px;
+}
+
+.orders-column:focus-visible .orders-title {
+  fill: var(--ink);
+}
+
+.orders-good {
+  transition: opacity 0.3s ease;
+}
+
+/* The goods of the other columns step back, so the active column reads first. */
+.orders-column:not(.is-active) .orders-good {
+  opacity: 0.45;
+}
+
+.orders-column:not(.is-active):hover .orders-good {
+  opacity: 0.7;
+}
+
+.orders-art {
+  fill: none;
+  stroke: var(--ink);
   stroke-width: 1.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.orders-arrow path {
+.orders-art .paper {
+  fill: #fff;
+}
+
+.orders-art * {
   vector-effect: non-scaling-stroke;
 }
 
-.prologue .orders-column {
-  flex: 1 1 0;
-  display: grid;
-  grid-template-rows: auto repeat(var(--lanes), var(--lane-h));
-  align-items: center;
-  padding: 0.6rem 0.4rem 0.5rem;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  color: var(--ink);
-  transition: border-color 0.3s ease;
+/* Hovering a good brings it a little closer, as in the scene before. */
+.orders-art-inner {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s ease;
 }
 
-.prologue .orders-column:hover {
-  border: 1px solid var(--ink-faint);
-  color: var(--ink);
+.orders-good:hover .orders-art-inner {
+  transform: scale(1.3);
 }
 
-.prologue .orders-column.is-active {
-  border-color: var(--ink-soft);
-}
-
-.orders-title {
-  align-self: start;
-  margin-bottom: 0.5rem;
+.orders-name {
+  font-size: 14px;
   font-variant-caps: all-small-caps;
-  letter-spacing: 0.14em;
-  font-size: 0.95rem;
-  color: var(--ink-faint);
-  transition: color 0.3s ease;
-}
-
-.orders-column.is-active .orders-title {
-  color: var(--ink);
-}
-
-.orders-cell {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  height: 100%;
-  transition: opacity 0.3s ease;
-}
-
-/* The goods of the other columns step back, so the active column reads first. */
-.orders-column:not(.is-active) .orders-cell {
-  opacity: 0.5;
-}
-
-.orders-column:not(.is-active):hover .orders-cell {
-  opacity: 0.75;
-}
-
-.orders-cell.is-product {
-  grid-row: 2 / span var(--lanes);
-}
-
-.orders .good {
-  flex: 1 1 0;
-  max-width: 5rem;
-}
-
-.orders .good-art {
-  width: 3.1rem;
-}
-
-.orders .is-product .good {
-  max-width: none;
-}
-
-.orders .is-product .good-art {
-  width: 4.5rem;
-}
-
-.orders .good-name {
-  font-size: 0.85rem;
   letter-spacing: 0.06em;
+  fill: var(--ink-soft);
 }
 
 .orders-note {
-  max-width: 36rem;
+  max-width: 38rem;
   min-height: 3em;
-  margin: 1rem auto 0;
+  margin: 0.75rem auto 0;
   font-size: 1.05rem;
   font-style: italic;
   line-height: 1.45;
@@ -235,28 +249,30 @@
   }
 
   .orders {
-    --lane-h: 3.7rem;
-
     margin-top: 1rem;
   }
 
-  .orders .good-art {
-    width: 2.3rem;
+  .orders-choice {
+    margin-bottom: 0.4rem;
+    font-size: 1rem;
   }
 
-  .orders-choice {
-    margin-bottom: 0.6rem;
+  /* Too narrow to read at full width: scroll sideways instead. */
+  .orders-diagram {
+    width: 37rem;
+    max-width: none;
+    max-height: none;
   }
 
   .orders-note {
     min-height: 0;
-    margin-top: 0.6rem;
+    margin-top: 0.5rem;
     font-size: 0.95rem;
     line-height: 1.35;
   }
 }
 
-/* On a short screen, pack the orders closer so the note stays clear of the fine print. */
+/* On a short screen, a smaller statement leaves the diagram more room. */
 @media (min-width: 601px) and (max-height: 800px) {
   .prologue-screen.is-wider .scene-number {
     margin-bottom: 0.9rem;
@@ -267,28 +283,19 @@
   }
 
   .orders {
-    --lane-h: 3.6rem;
-
-    margin-top: 1rem;
-  }
-
-  .orders-choice {
-    margin-bottom: 0.6rem;
-  }
-
-  .orders .good-art {
-    width: 2.4rem;
+    margin-top: 0.9rem;
   }
 
   .orders-note {
     min-height: 0;
-    margin-top: 0.6rem;
+    margin-top: 0.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .good-art,
-  .orders-cell {
+  .orders-art-inner,
+  .orders-good {
     transition: none;
   }
 }

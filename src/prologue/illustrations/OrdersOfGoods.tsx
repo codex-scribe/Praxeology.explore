@@ -1,22 +1,28 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { GoodFigure, type GoodId } from './goodsDrawings.tsx'
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react'
+import { GoodDrawing, type GoodId } from './goodsDrawings.tsx'
 import './goods.css'
 
 // The goods of the previous scene turn out to be capital goods of the first order. Following
-// Rothbard's ham sandwich (MES ch. 1, §3, pp. 8–10), each is traced back through two more stages to
-// the goods that made it. Production runs left to right, from the third order to the consumers'
-// good. Land, labor, and time are left out for now; every stage needs them too.
+// Rothbard's ham sandwich (MES ch. 1, §3, pp. 8–10), each is traced back through two more stages,
+// with an arrow from every good to the good it helps make. Every good takes at least two others to
+// make. Some goods serve at more than one place (boards go into a plane and a hammer's handle), and
+// the same kind of good can turn up at different orders. The third-order goods have arrows coming
+// in from nowhere: they were made from goods further back still. Land, labor, and time are left
+// out for now; every stage needs them too.
 
 interface Good {
   id: GoodId
   name: string
-}
-
-/** One first-order good, with the goods that made it and the goods that made those. */
-interface Lane {
-  third: Good[]
-  second: Good[]
-  first: Good
+  /** The goods in the next column this one helps make. */
+  into?: GoodId[]
 }
 
 type Order = 'third' | 'second' | 'first' | 'consumers'
@@ -24,8 +30,8 @@ type Order = 'third' | 'second' | 'first' | 'consumers'
 interface Example {
   id: string
   label: string
-  product: Good
-  lanes: Lane[]
+  /** The goods of each order, from the third order to the consumers' good. */
+  columns: Record<Order, Good[]>
   /** What each column shows, said when the column is active. */
   notes: Record<Order, string>
 }
@@ -33,109 +39,87 @@ interface Example {
 const EXAMPLES: Example[] = [
   {
     id: 'fence',
-    label: 'the fence',
-    product: { id: 'fence', name: 'Fence' },
-    lanes: [
-      {
-        third: [
-          { id: 'logs', name: 'Logs' },
-          { id: 'saw', name: 'Saw' },
-        ],
-        second: [
-          { id: 'roughBoards', name: 'Rough boards' },
-          { id: 'plane', name: 'Plane' },
-        ],
-        first: { id: 'boards', name: 'Boards' },
-      },
-      {
-        third: [
-          { id: 'steelRod', name: 'Steel rod' },
-          { id: 'rollers', name: 'Rollers' },
-        ],
-        second: [
-          { id: 'wire', name: 'Wire' },
-          { id: 'cutters', name: 'Cutters' },
-        ],
-        first: { id: 'nails', name: 'Nails' },
-      },
-      {
-        third: [
-          { id: 'steelBar', name: 'Steel bar' },
-          { id: 'anvil', name: 'Anvil' },
-        ],
-        second: [
-          { id: 'hammerhead', name: 'Head' },
-          { id: 'hammerHandle', name: 'Handle' },
-        ],
-        first: { id: 'hammer', name: 'Hammer' },
-      },
-    ],
+    label: 'a fence',
+    columns: {
+      third: [
+        { id: 'logs', name: 'Logs', into: ['roughBoards'] },
+        { id: 'saw', name: 'Saw', into: ['roughBoards'] },
+        { id: 'boards', name: 'Boards', into: ['plane', 'hammerHandle'] },
+        { id: 'lathe', name: 'Lathe', into: ['hammerHandle'] },
+        { id: 'steelBar', name: 'Steel bar', into: ['plane', 'hammerhead', 'cutters'] },
+        { id: 'anvil', name: 'Anvil', into: ['hammerhead', 'cutters'] },
+        { id: 'rollers', name: 'Rollers', into: ['wire'] },
+        { id: 'steelRod', name: 'Steel rod', into: ['wire'] },
+      ],
+      second: [
+        { id: 'roughBoards', name: 'Rough boards', into: ['boards'] },
+        { id: 'plane', name: 'Plane', into: ['boards'] },
+        { id: 'hammerHandle', name: 'Handle', into: ['hammer'] },
+        { id: 'hammerhead', name: 'Head', into: ['hammer'] },
+        { id: 'cutters', name: 'Cutters', into: ['nails'] },
+        { id: 'wire', name: 'Wire', into: ['nails'] },
+      ],
+      first: [
+        { id: 'boards', name: 'Boards', into: ['fence'] },
+        { id: 'hammer', name: 'Hammer', into: ['fence'] },
+        { id: 'nails', name: 'Nails', into: ['fence'] },
+      ],
+      consumers: [{ id: 'fence', name: 'Fence' }],
+    },
     notes: {
       third:
-        'Third-order goods help make the second: logs are sawn into rough boards, steel rod is drawn through rollers into wire, and a steel bar is forged on an anvil into a hammerhead.',
+        'Third-order goods help make the second. Some serve more than one: boards go into both the plane and the hammer’s handle, and steel bar into the plane, the hammerhead, and the cutters. Each was made from goods further back still.',
       second:
-        'Second-order goods help make the first: rough boards are planed smooth, wire is cut into nails, and a head is fitted to a handle to make a hammer.',
+        'Second-order goods help make the first: rough boards are planed smooth, a head is fitted to a handle to make a hammer, and wire is cut into nails.',
       first:
-        'The boards, nails, and hammer were all capital goods of the first order: goods that help make the fence itself.',
+        'The boards, hammer, and nails were all capital goods of the first order: goods that help make the fence itself.',
       consumers:
         'The fence serves the end directly, keeping the dog in the yard. It is a consumers’ good.',
     },
   },
   {
     id: 'sandwich',
-    label: 'the ham sandwich',
-    product: { id: 'sandwich', name: 'Ham sandwich' },
-    lanes: [
-      {
-        third: [
-          { id: 'flour', name: 'Flour' },
-          { id: 'bowl', name: 'Bowl' },
-        ],
-        second: [
-          { id: 'dough', name: 'Dough' },
-          { id: 'oven', name: 'Oven' },
-        ],
-        first: { id: 'bread', name: 'Bread' },
-      },
-      {
-        third: [
-          { id: 'pig', name: 'Pig' },
-          { id: 'cleaver', name: 'Cleaver' },
-        ],
-        second: [
-          { id: 'porkLeg', name: 'Fresh ham' },
-          { id: 'smokehouse', name: 'Smokehouse' },
-        ],
-        first: { id: 'ham', name: 'Ham' },
-      },
-      {
-        third: [
-          { id: 'seeds', name: 'Seeds' },
-          { id: 'hoe', name: 'Hoe' },
-        ],
-        second: [
-          { id: 'gardenLettuce', name: 'In the garden' },
-          { id: 'basket', name: 'Basket' },
-        ],
-        first: { id: 'lettuce', name: 'Lettuce' },
-      },
-      {
-        third: [
-          { id: 'steelBar', name: 'Steel bar' },
-          { id: 'anvil', name: 'Anvil' },
-        ],
-        second: [
-          { id: 'blade', name: 'Blade' },
-          { id: 'knifeHandle', name: 'Handle' },
-        ],
-        first: { id: 'knife', name: 'Knife' },
-      },
-    ],
+    label: 'a ham sandwich',
+    columns: {
+      third: [
+        { id: 'flour', name: 'Flour', into: ['dough'] },
+        { id: 'yeast', name: 'Yeast', into: ['dough'] },
+        { id: 'salt', name: 'Salt', into: ['dough'] },
+        { id: 'bowl', name: 'Bowl', into: ['dough'] },
+        { id: 'steelBar', name: 'Steel bar', into: ['oven', 'blade'] },
+        { id: 'bricks', name: 'Bricks', into: ['oven'] },
+        { id: 'pig', name: 'Pig', into: ['porkLeg'] },
+        { id: 'cleaver', name: 'Cleaver', into: ['porkLeg'] },
+        { id: 'boards', name: 'Boards', into: ['smokehouse', 'crate', 'knifeHandle'] },
+        { id: 'nails', name: 'Nails', into: ['smokehouse', 'crate'] },
+        { id: 'seeds', name: 'Seeds', into: ['gardenLettuce'] },
+        { id: 'hoe', name: 'Hoe', into: ['gardenLettuce'] },
+        { id: 'lathe', name: 'Lathe', into: ['knifeHandle'] },
+        { id: 'anvil', name: 'Anvil', into: ['blade'] },
+      ],
+      second: [
+        { id: 'dough', name: 'Dough', into: ['bread'] },
+        { id: 'oven', name: 'Oven', into: ['bread'] },
+        { id: 'porkLeg', name: 'Fresh ham', into: ['ham'] },
+        { id: 'smokehouse', name: 'Smokehouse', into: ['ham'] },
+        { id: 'crate', name: 'Crate', into: ['lettuce'] },
+        { id: 'gardenLettuce', name: 'Garden lettuce', into: ['lettuce'] },
+        { id: 'knifeHandle', name: 'Handle', into: ['knife'] },
+        { id: 'blade', name: 'Blade', into: ['knife'] },
+      ],
+      first: [
+        { id: 'bread', name: 'Bread', into: ['sandwich'] },
+        { id: 'ham', name: 'Ham', into: ['sandwich'] },
+        { id: 'lettuce', name: 'Lettuce', into: ['sandwich'] },
+        { id: 'knife', name: 'Knife', into: ['sandwich'] },
+      ],
+      consumers: [{ id: 'sandwich', name: 'Ham sandwich' }],
+    },
     notes: {
       third:
-        'Third-order goods help make the second: flour is mixed into dough in a bowl, a pig is butchered with a cleaver, seeds and a hoe raise lettuce, and a steel bar is forged on an anvil into a blade.',
+        'Third-order goods help make the second: flour, yeast, and salt are mixed into dough in a bowl, and so on. Some serve more than one: boards and nails go into both the smokehouse and the crate, and steel bar into both the oven and the blade. Each was made from goods further back still.',
       second:
-        'Second-order goods help make the first: dough is baked in an oven, a fresh ham is cured in a smokehouse, lettuce is carried in from the garden in a basket, and a blade is fitted to a handle.',
+        'Second-order goods help make the first: dough is baked in an oven, a fresh ham is cured in a smokehouse, lettuce comes in from the garden in a crate, and a blade is fitted to a handle.',
       first:
         'The bread, ham, lettuce, and knife were all capital goods of the first order: goods that help make the sandwich itself.',
       consumers:
@@ -144,21 +128,99 @@ const EXAMPLES: Example[] = [
   },
 ]
 
-const COLUMNS: { order: Order; title: string }[] = [
+const ORDERS: { order: Order; title: string }[] = [
   { order: 'third', title: 'Third order' },
   { order: 'second', title: 'Second order' },
   { order: 'first', title: 'First order' },
   { order: 'consumers', title: 'Consumers’ good' },
 ]
 
-const goodsIn = (example: Example, order: Order): Good[] =>
-  order === 'consumers' ? [example.product] : example.lanes.flatMap((lane) => lane[order])
+// The layout, in SVG units.
+const STUB = 40 // room at the left for the arrows coming in from further back
+const COL = 140 // from one column's drawings to the end of its longest name
+const GAP = 58 // from there to the next column's drawings
+const ART_W = 34
+const PRODUCT_W = 58
+const ROW = 31 // the closest two goods in a column may sit
+const SPREAD = 44 // the widest spacing for a short column
+const TOP = 36 // below the column titles
+const ROWS = Math.max(
+  ...EXAMPLES.flatMap((e) => ORDERS.map(({ order }) => e.columns[order].length)),
+)
+const HEIGHT = TOP + ROWS * ROW + 6
+const WIDTH = STUB + 3 * (COL + GAP) + 160
+
+const colX = (i: number) => STUB + i * (COL + GAP)
+const artW = (order: Order) => (order === 'consumers' ? PRODUCT_W : ART_W)
+const labelX = (i: number, order: Order) => colX(i) + artW(order) + 6
+
+/**
+ * Where each good sits, top to bottom. The third order is spaced evenly; each later good sits
+ * level with the goods that make it, as near as the spacing allows.
+ */
+function layOut(example: Example): Record<Order, number[]> {
+  const mid = TOP + (ROWS * ROW) / 2
+  const out = {} as Record<Order, number[]>
+  ORDERS.forEach(({ order }, i) => {
+    const goods = example.columns[order]
+    if (i === 0) {
+      const step = Math.min(SPREAD, (ROWS * ROW) / goods.length)
+      out[order] = goods.map((_, j) => mid + (j - (goods.length - 1) / 2) * step)
+      return
+    }
+    const prev = ORDERS[i - 1].order
+    const wanted = goods.map((g) => {
+      const ys = example.columns[prev].flatMap((p, k) =>
+        p.into?.includes(g.id) ? [out[prev][k]] : [],
+      )
+      return ys.length ? ys.reduce((a, b) => a + b) / ys.length : mid
+    })
+    // Keep the column's order and spacing, then shift it back toward where its goods want to be.
+    const ys: number[] = []
+    wanted.forEach((w, j) => ys.push(j === 0 ? w : Math.max(w, ys[j - 1] + ROW)))
+    const shift = wanted.reduce((a, w, j) => a + w - ys[j], 0) / ys.length
+    out[order] = ys.map((y) => y + shift)
+  })
+  return out
+}
+
+/** An arrow from one good to another, leaving and arriving level. */
+function arrowPath(x1: number, y1: number, x2: number, y2: number) {
+  const mx = (x1 + x2) / 2
+  return `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2} M${x2 - 5} ${y2 - 3} L${x2} ${y2} L${x2 - 5} ${y2 + 3}`
+}
+
+const nodeKey = (order: Order, id: GoodId) => `${order}:${id}`
 
 export default function OrdersOfGoods() {
   const [exampleId, setExampleId] = useState('sandwich')
   const [active, setActive] = useState<Order>('first')
+  const [hovered, setHovered] = useState<string | null>(null)
+  // The rendered width of each good's name, so arrows can leave just past it.
+  const [widths, setWidths] = useState<Record<string, number>>({})
+  const labels = useRef<Record<string, SVGTextElement | null>>({})
   const scroller = useRef<HTMLDivElement>(null)
+  const fadeId = useId()
   const example = EXAMPLES.find((e) => e.id === exampleId) ?? EXAMPLES[0]
+  const ys = layOut(example)
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const next: Record<string, number> = {}
+      for (const [key, el] of Object.entries(labels.current)) {
+        if (el) next[key] = el.getComputedTextLength()
+      }
+      setWidths((old) =>
+        Object.keys(next).every((k) => old[k] === next[k]) ? old : { ...old, ...next },
+      )
+    }
+    measure()
+    let live = true
+    void document.fonts?.ready.then(() => live && measure())
+    return () => {
+      live = false
+    }
+  }, [exampleId])
 
   // On a narrow screen the columns scroll sideways; start at the consumers' good.
   useEffect(() => {
@@ -166,14 +228,20 @@ export default function OrdersOfGoods() {
     if (el) el.scrollLeft = el.scrollWidth
   }, [exampleId])
 
+  const choose = (order: Order) => (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      setActive(order)
+    }
+  }
+
+  const activeIndex = ORDERS.findIndex((o) => o.order === active)
+
   return (
-    <div
-      className="orders pro-fade"
-      data-interactive
-      style={{ '--lanes': example.lanes.length } as CSSProperties}
-    >
+    <div className="orders pro-fade" data-interactive>
       <p className="orders-choice">
-        the orders of goods for{' '}
+        Capital goods involved in production of
+        <br />
         {EXAMPLES.map((e, i) => (
           <Fragment key={e.id}>
             {i > 0 && <span aria-hidden> · </span>}
@@ -190,41 +258,131 @@ export default function OrdersOfGoods() {
       </p>
 
       <div className="orders-scroll" ref={scroller}>
-        <div className="orders-columns">
-          {COLUMNS.map(({ order, title }, i) => (
-            <Fragment key={order}>
-              {i > 0 && (
-                <svg className="orders-arrow" viewBox="0 0 24 12" aria-hidden>
-                  <path d="M1 6 H22 M17 1.5 L22 6 L17 10.5" />
-                </svg>
-              )}
-              <button
-                type="button"
-                className={`orders-column${active === order ? ' is-active' : ''}`}
-                aria-pressed={active === order}
-                aria-label={`${title}: ${goodsIn(example, order)
-                  .map((g) => g.name.toLowerCase())
-                  .join(', ')}`}
+        <svg
+          className="orders-diagram"
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          role="group"
+          aria-label={`The orders of goods behind ${example.label}`}
+        >
+          <defs>
+            <linearGradient id={fadeId} gradientUnits="userSpaceOnUse" x1={2} x2={STUB - 4}>
+              <stop offset="0" className="orders-stub-stop" stopOpacity={0} />
+              <stop offset="1" className="orders-stub-stop" stopOpacity={1} />
+            </linearGradient>
+          </defs>
+
+          {/* Arrows coming in from goods further back, which aren't shown. */}
+          <g className={`orders-stubs${active === 'third' ? ' is-lit' : ''}`}>
+            {ys.third.map((y, j) => (
+              <path
+                key={j}
+                stroke={`url(#${fadeId})`}
+                d={`M2 ${y} H${STUB - 4} M${STUB - 9} ${y - 3} L${STUB - 4} ${y} L${STUB - 9} ${y + 3}`}
+              />
+            ))}
+          </g>
+
+          {/* Arrows from each good to the goods it helps make. */}
+          <g className="orders-arrows">
+            {ORDERS.slice(0, -1).flatMap(({ order }, i) => {
+              const next = ORDERS[i + 1].order
+              return example.columns[order].flatMap((good, j) =>
+                (good.into ?? []).map((target) => {
+                  const k = example.columns[next].findIndex((g) => g.id === target)
+                  const from = nodeKey(order, good.id)
+                  const to = nodeKey(next, target)
+                  const lit =
+                    hovered === from ||
+                    hovered === to ||
+                    (active === 'consumers' ? i + 1 === activeIndex : i === activeIndex)
+                  const x1 = labelX(i, order) + (widths[from] ?? good.name.length * 7.5) + 6
+                  return (
+                    <path
+                      key={`${from}>${to}`}
+                      className={lit ? 'is-lit' : undefined}
+                      d={arrowPath(x1, ys[order][j], colX(i + 1) - 5, ys[next][k])}
+                    />
+                  )
+                }),
+              )
+            })}
+          </g>
+
+          {ORDERS.map(({ order, title }, i) => {
+            const isActive = active === order
+            const goods = example.columns[order]
+            return (
+              <g
+                key={order}
+                className={`orders-column${isActive ? ' is-active' : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isActive}
+                aria-label={`${title}: ${goods.map((g) => g.name.toLowerCase()).join(', ')}`}
                 onClick={() => setActive(order)}
+                onKeyDown={choose(order)}
               >
-                <span className="orders-title">{title}</span>
-                {order === 'consumers' ? (
-                  <span className="orders-cell is-product">
-                    <GoodFigure {...example.product} />
-                  </span>
-                ) : (
-                  example.lanes.map((lane) => (
-                    <span key={lane.first.id} className="orders-cell">
-                      {[lane[order]].flat().map((g) => (
-                        <GoodFigure key={g.id} {...g} />
-                      ))}
-                    </span>
-                  ))
-                )}
-              </button>
-            </Fragment>
-          ))}
-        </div>
+                <rect
+                  className="orders-hit"
+                  x={colX(i) - 8}
+                  y={0}
+                  width={COL + 8}
+                  height={HEIGHT}
+                />
+                <text className="orders-title" x={colX(i)} y={14}>
+                  {title}
+                </text>
+                {goods.map((good, j) => {
+                  const key = nodeKey(order, good.id)
+                  const w = artW(order)
+                  const h = (w * 40) / 48
+                  const y = ys[order][j]
+                  return (
+                    <g
+                      key={key}
+                      className="orders-good"
+                      onPointerEnter={() => setHovered(key)}
+                      onPointerLeave={() => setHovered((k) => (k === key ? null : k))}
+                    >
+                      {/* The whole box around the drawing and its name answers to the pointer,
+                          not just the drawn lines. */}
+                      <rect
+                        className="orders-hit"
+                        x={colX(i) - 4}
+                        y={y - Math.max(h, ROW - 2) / 2}
+                        width={w + 12 + (widths[key] ?? good.name.length * 7.5)}
+                        height={Math.max(h, ROW - 2)}
+                      />
+                      <svg
+                        className="orders-art"
+                        x={colX(i)}
+                        y={y - h / 2}
+                        width={w}
+                        height={h}
+                        viewBox="0 0 48 40"
+                        overflow="visible"
+                      >
+                        <g className="orders-art-inner">
+                          <GoodDrawing id={good.id} />
+                        </g>
+                      </svg>
+                      <text
+                        className="orders-name"
+                        x={labelX(i, order)}
+                        y={y + 4.5}
+                        ref={(el) => {
+                          labels.current[key] = el
+                        }}
+                      >
+                        {good.name}
+                      </text>
+                    </g>
+                  )
+                })}
+              </g>
+            )
+          })}
+        </svg>
       </div>
 
       <p className="orders-note" aria-live="polite">

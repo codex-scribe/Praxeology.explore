@@ -64,7 +64,7 @@ export default function Prologue() {
         return
       }
       // Leave keys alone when a link or button has focus, so Enter still follows links.
-      if (e.target instanceof Element && e.target.closest('a, button')) return
+      if (e.target instanceof Element && e.target.closest('a, button, [role="button"]')) return
       if ([' ', 'Enter', 'ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) {
         e.preventDefault()
         goTo(step + 1)

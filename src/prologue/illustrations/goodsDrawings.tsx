@@ -15,9 +15,13 @@ export type GoodId =
   | 'porkLeg'
   | 'smokehouse'
   | 'gardenLettuce'
-  | 'basket'
+  | 'crate'
+  | 'bricks'
+  | 'lathe'
   | 'flour'
   | 'bowl'
+  | 'yeast'
+  | 'salt'
   | 'pig'
   | 'cleaver'
   | 'seeds'
@@ -172,11 +176,33 @@ const DRAWINGS: Record<GoodId, ReactNode> = {
       {lettuceHead(24, 24, 9)}
     </>
   ),
-  basket: (
+  crate: (
     <>
-      <path d="M10 20 C10 4 38 4 38 20" />
-      <path className="paper" d="M6 20 H42 L38 34 H10 Z" />
-      <path d="M8 25 H40 M9.4 30 H38.6 M18 20 L19 34 M30 20 L29 34" />
+      <rect className="paper" x={6} y={13} width={36} height={21} />
+      <path d="M6 20 H42 M6 27 H42 M11 13 V34 M37 13 V34" />
+    </>
+  ),
+  bricks: (
+    <>
+      {[
+        [6, 28],
+        [24, 28],
+        [15, 21],
+        [33, 21],
+        [24, 14],
+      ].map(([x, y]) => (
+        <rect key={`${x}-${y}`} className="paper" x={x - 3} y={y} width={18} height={7} />
+      ))}
+    </>
+  ),
+  lathe: (
+    <>
+      <path d="M8 34 V30 M40 34 V30" />
+      <rect className="paper" x={4} y={26} width={40} height={4} />
+      <rect className="paper" x={6} y={11} width={9} height={15} rx={1} />
+      <rect className="paper" x={35} y={15} width={7} height={11} rx={1} />
+      <path className="paper" d="M15 16 H35 V21 H15 Z" />
+      <path d="M21 16 V21 M27 16 V21" />
     </>
   ),
   flour: (
@@ -194,6 +220,28 @@ const DRAWINGS: Record<GoodId, ReactNode> = {
       <ellipse className="paper" cx={42} cy={3} rx={2} ry={3} transform="rotate(33 42 3)" />
       <path className="paper" d="M5 19 H43 C43 29 35 34 24 34 C13 34 5 29 5 19 Z" />
       <line x1={18} y1={36} x2={30} y2={36} />
+    </>
+  ),
+  yeast: (
+    <>
+      <rect className="paper" x={16} y={6} width={16} height={5} rx={1} />
+      <path className="paper" d="M15 11 H33 V31 C33 33 32 34 30 34 H18 C16 34 15 33 15 31 Z" />
+      <circle cx={20} cy={27} r={1.6} />
+      <circle cx={26} cy={29} r={1.2} />
+      <circle cx={28} cy={22} r={1.8} />
+      <circle cx={21} cy={19} r={1.1} />
+    </>
+  ),
+  salt: (
+    <>
+      <path className="paper" d="M17 14 C17 7 31 7 31 14 Z" />
+      <path className="paper" d="M16 14 H32 L30 34 H18 Z" />
+      <circle cx={21.5} cy={10.5} r={0.5} />
+      <circle cx={24} cy={9} r={0.5} />
+      <circle cx={26.5} cy={10.5} r={0.5} />
+      <circle cx={36} cy={33} r={0.5} />
+      <circle cx={38.5} cy={31} r={0.5} />
+      <circle cx={39} cy={34} r={0.5} />
     </>
   ),
   pig: (
@@ -361,6 +409,11 @@ const DRAWINGS: Record<GoodId, ReactNode> = {
       <path d="M14 20 C20 19 26 21.5 34 20" />
     </>
   ),
+}
+
+/** A good's drawing alone, for placing inside a larger SVG. */
+export function GoodDrawing({ id }: { id: GoodId }) {
+  return <>{DRAWINGS[id]}</>
 }
 
 /** One good: its drawing, with its name beneath in small capitals. */
