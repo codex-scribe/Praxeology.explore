@@ -109,7 +109,7 @@ export default function Prologue() {
       </p>
 
       <div
-        className={`prologue-screen${screen === 'title' ? ' is-title' : ''}${Illustration ? ' is-wide' : ''}`}
+        className={`prologue-screen${screen === 'title' ? ' is-title' : ''}${Illustration ? ' is-wide' : ''}${scene?.wide ? ' is-wider' : ''}`}
         key={String(screen)}
         aria-live="polite"
       >

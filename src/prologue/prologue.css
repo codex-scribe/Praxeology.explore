@@ -10,6 +10,8 @@
   position: fixed;
   inset: 0;
   display: grid;
+  /* A track that may shrink below its content, so wide illustrations scroll within themselves. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 2rem;
   background: #fff;
@@ -51,6 +53,11 @@
 /* A scene with an illustration needs more room than a statement alone. */
 .prologue-screen.is-wide {
   width: min(48rem, 100%);
+}
+
+/* An illustration with several columns needs more still. */
+.prologue-screen.is-wider {
+  width: min(58rem, 100%);
 }
 
 /* The title screen spans the full width so the headline can be very large. */
