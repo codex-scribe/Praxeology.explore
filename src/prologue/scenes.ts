@@ -49,11 +49,20 @@ export const scenes: Scene[] = [
     id: 'goods',
     statement: 'Goods are the means of action.',
     illustration: Goods,
+    finePrint: [
+      'A good is always scarce: there is less of it than the uses someone has for it, so using it for one end means not using it for another.',
+      'Some things are useful but not scarce. Air is needed for building a fence, but there is so much of it that no one has to economize it. Things like this are not goods but general conditions of action.',
+    ],
   },
   {
     id: 'orders-of-goods',
     statement: 'Goods are made with other goods, in stages.',
     illustration: OrdersOfGoods,
     wide: true,
+    finePrint: [
+      'Capital goods are scarce too. If there were enough boards, hammers, and nails for every use, there would be fences for everyone who wanted one, and fences are scarce.',
+      'Each stage also takes a recipe: knowing how to combine the goods to make the next one, whether that is forging a steel bar into a blade or putting ham between slices of bread.',
+      'Once someone knows a recipe, it is not scarce. Using it doesn’t use it up, and it never wears out, so it doesn’t need to be economized. Like air, it becomes a general condition of action rather than a good.',
+    ],
   },
 ]
