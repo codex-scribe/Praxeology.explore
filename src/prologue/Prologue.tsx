@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import Contents from './Contents.tsx'
 import { scenes, titleFinePrint } from './scenes.ts'
+import { nextScreen, numeral, pathOf, previousScreen, screenAt, type Screen } from './screens.ts'
 import './prologue.css'
 
 /** How long a screen takes to fade out before the next one appears; matches prologue.css. */
@@ -7,82 +10,104 @@ const FADE_MS = 900
 /** Idle time before the faint "click to continue" hint appears. */
 const HINT_DELAY_MS = 7000
 
-// Steps: 0 shows "Man acts."; 1 adds the definition; then one step per scene; then the end.
-const FIRST_SCENE = 2
-const END = FIRST_SCENE + scenes.length
-
-type Screen = 'title' | 'end' | number
-
-function screenOf(step: number): Screen {
-  if (step < FIRST_SCENE) return 'title'
-  if (step < END) return step - FIRST_SCENE
-  return 'end'
-}
-
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
-
 /**
  * The landing experience: a white page on which "Man acts." fades in, followed on each click by
  * the definition of action and then, one screen at a time, the propositions that follow from it.
+ *
+ * The URL says which screen to show (see screens.ts); this component fades the old screen out
+ * and the new one in whenever it changes, whether by a click, the arrow keys, the contents page,
+ * or the browser's own Back and Forward buttons.
  */
 export default function Prologue() {
-  const [step, setStep] = useState(0)
-  const [fading, setFading] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const target = screenAt(location.pathname)
+
+  /** The screen on the page, which lags `target` while the old screen fades out. */
+  const [shown, setShown] = useState<Screen>(target)
+  /** Whether the title screen has gone on to show the definition of action. */
+  const [definition, setDefinition] = useState(false)
   const [hint, setHint] = useState(false)
   const [finePrintOpen, setFinePrintOpen] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
+  const [contentsOpen, setContentsOpen] = useState(false)
+  // The Contents link waits for "Man acts." to finish arriving when the reader starts there.
+  const [startedAtTitle] = useState(target === 'title')
 
-  const goTo = useCallback(
-    (next: number) => {
-      if (fading || next < 0 || next > END || next === step) return
-      setHint(false)
-      setFinePrintOpen(false)
-      if (screenOf(next) === screenOf(step)) {
-        setStep(next)
-        return
-      }
-      // A new screen: fade the current one out, then swap in the next, which fades itself in.
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      setFading(true)
-      timer.current = window.setTimeout(
-        () => {
-          setStep(next)
-          setFading(false)
-        },
-        reduced ? 0 : FADE_MS,
-      )
+  const fading = target !== shown
+
+  // When the URL moves to another screen, fade the current one out, then swap in the new one,
+  // which fades itself in.
+  useEffect(() => {
+    if (target === shown) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const t = window.setTimeout(
+      () => {
+        // Stepping back from the first proposition returns to the title as it was left.
+        setDefinition(target === 'title' && shown === 0)
+        setShown(target)
+        setHint(false)
+        setFinePrintOpen(false)
+      },
+      reduced ? 0 : FADE_MS,
+    )
+    return () => window.clearTimeout(t)
+  }, [target, shown])
+
+  const go = useCallback(
+    (screen: Screen | undefined) => {
+      if (screen !== undefined) navigate(pathOf(screen))
     },
-    [step, fading],
+    [navigate],
   )
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const forward = useCallback(() => {
+    if (fading) return
+    setHint(false)
+    setFinePrintOpen(false)
+    if (shown === 'title' && !definition) setDefinition(true)
+    else go(nextScreen(shown))
+  }, [fading, shown, definition, go])
+
+  const back = useCallback(() => {
+    if (fading) return
+    setHint(false)
+    setFinePrintOpen(false)
+    if (shown === 'title' && definition) setDefinition(false)
+    else go(previousScreen(shown))
+  }, [fading, shown, definition, go])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The contents page is a modal dialog and handles its own keys, Escape included.
+      if (contentsOpen || e.altKey || e.ctrlKey || e.metaKey) return
       if (e.key === 'Escape') {
         setFinePrintOpen(false)
+        return
+      }
+      if (e.key === 'c' || e.key === 'C') {
+        setContentsOpen(true)
         return
       }
       // Leave keys alone when a link or button has focus, so Enter still follows links.
       if (e.target instanceof Element && e.target.closest('a, button, [role="button"]')) return
       if ([' ', 'Enter', 'ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) {
         e.preventDefault()
-        goTo(step + 1)
+        forward()
       } else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) {
         e.preventDefault()
-        goTo(step - 1)
+        back()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [goTo, step])
+  }, [forward, back, contentsOpen])
 
   // If the reader waits a while without clicking, gently suggest it.
   useEffect(() => {
-    if (step === END) return
+    if (shown === 'end') return
     const t = window.setTimeout(() => setHint(true), HINT_DELAY_MS)
     return () => window.clearTimeout(t)
-  }, [step])
+  }, [shown, definition])
 
   const onClick = (e: MouseEvent) => {
     // Clicks on links, buttons, and illustrations are theirs, not a request to move on.
@@ -92,39 +117,60 @@ export default function Prologue() {
       setFinePrintOpen(false)
       return
     }
-    goTo(step + 1)
+    forward()
   }
 
-  const screen = screenOf(step)
-  const scene = typeof screen === 'number' ? scenes[screen] : undefined
+  const scene = typeof shown === 'number' ? scenes[shown] : undefined
   const Illustration = scene?.illustration
   // The title screen offers its fine print once the definition is showing.
-  const finePrint = step === 1 ? titleFinePrint : scene?.finePrint
+  const finePrint = shown === 'title' ? (definition ? titleFinePrint : undefined) : scene?.finePrint
+  const atStart = shown === 'title' && !definition
 
   return (
     <main className={`prologue${fading ? ' is-fading' : ''}`} onClick={onClick}>
       <p className="sr-only">
         Click, or press the space bar, to continue. Press the left arrow key, or use the Back
-        button, to go back.
+        button, to go back. Press C for the contents.
       </p>
 
+      <button
+        type="button"
+        className={`pro-fade contents-toggle${startedAtTitle ? ' is-late' : ''}`}
+        aria-haspopup="dialog"
+        onClick={() => setContentsOpen(true)}
+      >
+        Contents
+      </button>
+
+      <Contents open={contentsOpen} current={shown} onClose={() => setContentsOpen(false)} />
+
       <div
-        className={`prologue-screen${screen === 'title' ? ' is-title' : ''}${Illustration ? ' is-wide' : ''}${scene?.wide ? ' is-wider' : ''}`}
-        key={String(screen)}
+        className={`prologue-screen${shown === 'title' ? ' is-title' : ''}${Illustration ? ' is-wide' : ''}${scene?.wide ? ' is-wider' : ''}`}
+        key={String(shown)}
         aria-live="polite"
       >
-        {screen === 'title' && (
+        {shown === 'title' && (
           <div className="title-screen">
             <h1 className="pro-fade">Man acts.</h1>
-            {step >= 1 && (
+            {definition && (
               <p className="pro-fade definition">Action is purposeful, chosen behavior.</p>
             )}
           </div>
         )}
 
-        {scene && typeof screen === 'number' && (
-          <section className="scene" aria-label={`Proposition ${screen + 1}`}>
-            <p className="pro-fade scene-number">{ROMAN[screen] ?? screen + 1}</p>
+        {scene && typeof shown === 'number' && (
+          <section className="scene" aria-label={`Proposition ${shown + 1}`}>
+            {/* The numeral marks the reader's place, so it also opens the contents. */}
+            <p className="pro-fade scene-number">
+              <button
+                type="button"
+                aria-label={`Proposition ${numeral(shown)}: open the contents`}
+                aria-haspopup="dialog"
+                onClick={() => setContentsOpen(true)}
+              >
+                {numeral(shown)}
+              </button>
+            </p>
             <h2 className="pro-fade">{scene.statement}</h2>
             {Illustration ? (
               <Illustration />
@@ -134,11 +180,11 @@ export default function Prologue() {
           </section>
         )}
 
-        {screen === 'end' && (
+        {shown === 'end' && (
           <section className="scene end">
             <h2 className="pro-fade">More to follow.</h2>
             <p className="pro-fade scene-links">
-              <button type="button" onClick={() => goTo(0)}>
+              <button type="button" onClick={() => go('title')}>
                 Begin again
               </button>
             </p>
@@ -146,13 +192,8 @@ export default function Prologue() {
         )}
       </div>
 
-      {step > 0 && (
-        <button
-          type="button"
-          className="prologue-back"
-          aria-label="Back"
-          onClick={() => goTo(step - 1)}
-        >
+      {!atStart && (
+        <button type="button" className="prologue-back" aria-label="Back" onClick={back}>
           {/* A plain right-angled chevron, drawn thin. */}
           <svg viewBox="0 0 16 30" aria-hidden>
             <polyline points="15,1 1,15 15,29" />
@@ -164,7 +205,7 @@ export default function Prologue() {
         // Screens with fine print offer it at the foot in place of the "click to continue" hint.
         <div
           className={`fine-print${fading ? ' is-fading' : ''}`}
-          key={`fine-print-${String(screen)}`}
+          key={`fine-print-${String(shown)}`}
           data-interactive
         >
           {finePrintOpen && (
