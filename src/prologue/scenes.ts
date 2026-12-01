@@ -49,20 +49,11 @@ export const scenes: Scene[] = [
     id: 'goods',
     statement: 'Goods are the means of action.',
     illustration: Goods,
-    finePrint: [
-      'Nothing is a good by its nature alone. Boards become goods when someone means to use them for an end, such as a fence; a board no one has any use for is just a board.',
-      'Not everything useful is a good. Air is needed for building a fence, but there is so much of it that no one has to economize it. It is a general condition of action, not a means.',
-    ],
   },
   {
     id: 'orders-of-goods',
     statement: 'Goods are made with other goods, in stages.',
     illustration: OrdersOfGoods,
     wide: true,
-    finePrint: [
-      'A consumers’ good serves an end directly. Capital goods serve indirectly, by helping to make it. Their orders are counted back from the consumers’ good: those that help make it are of the first order, those that help make them are of the second, and so on.',
-      'A good’s order depends on how it is used, not on what it is. A steel bar forged into a knife blade is of the third order here; forged into a fence’s hinge, it would be of a different one.',
-      'Each stage also takes someone’s labor, a place to do the work, and time. They are left out here for now.',
-    ],
   },
 ]
