@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import Factors from './illustrations/Factors.tsx'
 import Goods from './illustrations/Goods.tsx'
 import OnlyIndividuals from './illustrations/OnlyIndividuals.tsx'
 import OrdersOfGoods from './illustrations/OrdersOfGoods.tsx'
@@ -63,6 +64,14 @@ export const scenes: Scene[] = [
       'Capital goods are scarce too. If there were enough boards, hammers, and nails for every use, there would be fences for everyone who wanted one, and fences are scarce.',
       'Each stage also takes a recipe: knowing how to combine the goods to make the next one, whether that is forging a steel bar into a blade or putting ham between slices of bread.',
       'Once someone knows a recipe, it is not scarce. Using it doesn’t use it up, and it never wears out, so it doesn’t need to be economized. Like air, it becomes a general condition of action rather than a good.',
+    ],
+  },
+  {
+    id: 'labor-land-time',
+    statement: 'Each stage also takes labor, land, and time.',
+    illustration: Factors,
+    finePrint: [
+      'Labor and land are the original factors of production: they are found, not made. Capital goods are the produced factors. Follow any capital good back far enough and you reach a stage where people worked with nothing but what nature provided.',
     ],
   },
 ]

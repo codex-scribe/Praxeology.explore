@@ -15,8 +15,8 @@ import './goods.css'
 // with an arrow from every good to the good it helps make. Every good takes at least two others to
 // make. Some goods serve at more than one place (boards go into a plane and a hammer's handle), and
 // the same kind of good can turn up at different orders. The third-order goods have arrows coming
-// in from nowhere: they were made from goods further back still. Land, labor, and time are left
-// out for now; every stage needs them too.
+// in from nowhere: they were made from goods further back still. Labor, land, and time are left
+// out here; the next scene shows that every stage takes them too.
 
 interface Good {
   id: GoodId
