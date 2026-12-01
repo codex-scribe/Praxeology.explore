@@ -434,11 +434,28 @@
 
 /* On a phone, the left edge belongs to the content: tuck the chevron into the bottom corner. */
 @media (max-width: 600px) {
+  /* A tall scene scrolls, and stops short of the band at the foot that holds the chevron and the
+     fine print. "safe" keeps the top of a tall scene from being cut off by the centering. */
+  .prologue {
+    place-items: safe center;
+    padding-bottom: 4.5rem;
+    overflow-y: auto;
+  }
+
   .prologue .prologue-back {
     top: auto;
     bottom: 0.9rem;
     left: 0.4rem;
+    z-index: 2;
     transform: none;
+  }
+
+  /* While a tall scene is scrolled, the page fades out behind the foot instead of running under
+     the fine print. */
+  .fine-print {
+    bottom: 0;
+    padding: 1.5rem 1rem 1.75rem;
+    background: linear-gradient(to top, #fff 65%, rgb(255 255 255 / 0%));
   }
 
   .prologue-back svg {
