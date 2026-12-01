@@ -148,6 +148,16 @@
   outline: none;
 }
 
+/* Cropped on a phone: the goods slide up and the diagram's foot follows them. */
+.orders-diagram.is-cropped {
+  overflow: hidden;
+  transition: height 0.35s ease;
+}
+
+.orders-content {
+  transition: transform 0.35s ease;
+}
+
 .orders-hit {
   fill: transparent;
 }
@@ -160,18 +170,27 @@
   transition: fill 0.3s ease;
 }
 
-.orders-column:hover .orders-title {
+.orders-heading {
+  cursor: pointer;
+}
+
+.orders-band {
+  fill: #fff;
+  pointer-events: none;
+}
+
+.orders-heading.is-hot .orders-title {
   fill: var(--ink-soft);
 }
 
-.orders-column.is-active .orders-title {
+.orders-heading.is-active .orders-title {
   fill: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--ink-faint);
   text-underline-offset: 4px;
 }
 
-.orders-column:focus-visible .orders-title {
+.orders-heading.is-focus .orders-title {
   fill: var(--ink);
 }
 
@@ -295,6 +314,8 @@
 @media (prefers-reduced-motion: reduce) {
   .good-art,
   .orders-art-inner,
+  .orders-diagram.is-cropped,
+  .orders-content,
   .orders-good {
     transition: none;
   }
